@@ -9,6 +9,25 @@ export function applySecurityHeaders(res: ServerResponse): void {
   res.setHeader('Cache-Control', 'no-store');
 }
 
+function isSameOrigin(origin: string, req: IncomingMessage): boolean {
+  const forwardedHost = req.headers['x-forwarded-host'];
+  const hostHeader = Array.isArray(forwardedHost)
+    ? forwardedHost[0]
+    : (forwardedHost ?? req.headers.host);
+  if (!hostHeader) {
+    return false;
+  }
+  try {
+    const parsedOrigin = new URL(origin);
+    return (
+      (parsedOrigin.protocol === 'http:' || parsedOrigin.protocol === 'https:') &&
+      parsedOrigin.host === hostHeader
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function applyCorsHeaders(
   req: IncomingMessage,
   res: ServerResponse,
@@ -21,7 +40,7 @@ export function applyCorsHeaders(
     return { isPreflight: req.method === 'OPTIONS', originAllowed: true };
   }
 
-  const originAllowed = env.corsOrigins.includes(origin);
+  const originAllowed = env.corsOrigins.includes(origin) || isSameOrigin(origin, req);
   if (originAllowed) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');

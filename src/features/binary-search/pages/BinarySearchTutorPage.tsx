@@ -20,9 +20,14 @@ import {
   getStepPrompt,
 } from '@/features/binary-search/lib/demoTutor';
 import {
-  requestBinarySearchTutorReply,
-  type LiveTutorTurn,
-} from '@/features/binary-search/lib/tutorApi';
+  LIVE_TUTOR_LIMITS,
+  applyAssessmentToRun,
+  applyEmptySubmissionToRun,
+  applyShowSolutionToRun,
+  createInitialLiveRunState,
+  type LiveTutorRunState,
+} from '@/features/binary-search/lib/liveTutorState';
+import { requestBinarySearchTutorReply } from '@/features/binary-search/lib/tutorApi';
 import type { DemoTutorMessage, SearchDecision } from '@/features/binary-search/types/binarySearch';
 
 export function BinarySearchTutorPage() {
@@ -38,7 +43,7 @@ export function BinarySearchTutorPage() {
   const [clarificationsUsed, setClarificationsUsed] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
   const [tutorMode, setTutorMode] = useState<'demo' | 'live-ai'>('demo');
-  const [liveMessages, setLiveMessages] = useState<LiveTutorTurn[]>([]);
+  const [liveRun, setLiveRun] = useState<LiveTutorRunState>(() => createInitialLiveRunState());
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
   const liveInFlightRef = useRef(false);
@@ -249,9 +254,20 @@ export function BinarySearchTutorPage() {
 
   const handleSendLiveMessage = useCallback(
     async (rawMessage: string) => {
-      const trimmed = rawMessage.trim();
       const step = trace.steps[currentStepIndex];
-      if (!trimmed || !step || liveInFlightRef.current) {
+      if (
+        !step ||
+        liveRun.isComplete ||
+        liveRun.turnsUsed >= LIVE_TUTOR_LIMITS.maxTurns ||
+        liveInFlightRef.current
+      ) {
+        return;
+      }
+
+      const trimmed = rawMessage.trim();
+      if (!trimmed) {
+        setLiveError(null);
+        setLiveRun((prev) => applyEmptySubmissionToRun(prev, trace));
         return;
       }
 
@@ -259,13 +275,7 @@ export function BinarySearchTutorPage() {
       setLiveLoading(true);
       setLiveError(null);
 
-      const studentTurn: LiveTutorTurn = {
-        id: `live-student-${Date.now()}`,
-        role: 'student',
-        content: trimmed,
-      };
-      const priorHistory = liveMessages.map(({ role, content }) => ({ role, content }));
-      setLiveMessages((prev) => [...prev, studentTurn]);
+      const priorHistory = liveRun.messages.map(({ role, content }) => ({ role, content }));
 
       try {
         const result = await requestBinarySearchTutorReply({
@@ -280,18 +290,26 @@ export function BinarySearchTutorPage() {
             mid: step.mid,
             midValue: step.midValue,
             isComplete: step.decision === 'found',
+            turnNumber: liveRun.turnsUsed + 1,
+            hintsUsed: liveRun.hintsUsed,
+            clarificationsUsed: liveRun.clarificationsUsed,
           },
         });
 
-        setLiveMessages((prev) => [
-          ...prev,
-          {
-            id: `live-tutor-${Date.now()}`,
-            role: 'tutor',
-            content: result.reply,
-            model: result.model,
-          },
-        ]);
+        setLiveRun((prev) => {
+          const withStudent: LiveTutorRunState = {
+            ...prev,
+            messages: [
+              ...prev.messages,
+              {
+                id: `live-student-${Date.now()}-${prev.turnsUsed + 1}`,
+                role: 'student',
+                content: trimmed,
+              },
+            ],
+          };
+          return applyAssessmentToRun(withStudent, result.assessment, result.model, trace);
+        });
       } catch (err) {
         setLiveError(
           err instanceof Error ? err.message : 'Unable to reach the Gemini AI tutor right now.',
@@ -301,11 +319,16 @@ export function BinarySearchTutorPage() {
         setLiveLoading(false);
       }
     },
-    [currentStepIndex, liveMessages, trace],
+    [currentStepIndex, liveRun, trace],
   );
 
-  const handleResetLiveChat = useCallback(() => {
-    setLiveMessages([]);
+  const handleShowLiveSolution = useCallback(() => {
+    setLiveError(null);
+    setLiveRun((prev) => applyShowSolutionToRun(prev, trace));
+  }, [trace]);
+
+  const handleStartNewLiveRun = useCallback(() => {
+    setLiveRun(createInitialLiveRunState());
     setLiveError(null);
   }, []);
 
@@ -354,11 +377,12 @@ export function BinarySearchTutorPage() {
               currentStep={currentStep}
               totalSteps={trace.steps.length}
               target={trace.target}
-              messages={liveMessages}
+              runState={liveRun}
               isLoading={liveLoading}
               error={liveError}
               onSendMessage={(msg) => void handleSendLiveMessage(msg)}
-              onReset={handleResetLiveChat}
+              onShowSolution={handleShowLiveSolution}
+              onStartNewRun={handleStartNewLiveRun}
               onSwitchToDemo={() => setTutorMode('demo')}
             />
           ) : (

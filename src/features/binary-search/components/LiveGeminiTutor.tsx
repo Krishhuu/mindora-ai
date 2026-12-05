@@ -1,21 +1,26 @@
-import { AlertCircle, Loader2, RotateCcw, Send, Sparkles } from 'lucide-react';
+import { AlertCircle, Award, Eye, Loader2, RotateCcw, Send, Sparkles } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { OrbMark } from '@/components/OrbMark';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import type { LiveTutorTurn } from '@/features/binary-search/lib/tutorApi';
+import {
+  LIVE_TUTOR_LIMITS,
+  getEffectiveMaxHints,
+  type LiveTutorRunState,
+} from '@/features/binary-search/lib/liveTutorState';
 import type { BinarySearchStep } from '@/features/binary-search/types/binarySearch';
 
 interface LiveGeminiTutorProps {
   currentStep: BinarySearchStep;
   totalSteps: number;
   target: number;
-  messages: readonly LiveTutorTurn[];
+  runState: LiveTutorRunState;
   isLoading: boolean;
   error: string | null;
   onSendMessage: (message: string) => void;
-  onReset: () => void;
+  onShowSolution: () => void;
+  onStartNewRun: () => void;
   onSwitchToDemo: () => void;
 }
 
@@ -23,30 +28,33 @@ export function LiveGeminiTutor({
   currentStep,
   totalSteps,
   target,
-  messages,
+  runState,
   isLoading,
   error,
   onSendMessage,
-  onReset,
+  onShowSolution,
+  onStartNewRun,
   onSwitchToDemo,
 }: LiveGeminiTutorProps) {
   const [draft, setDraft] = useState('');
-  const isTargetFoundStep = currentStep.decision === 'found';
 
-  const quickPrompts = [
-    `Why is mid = ${currentStep.mid} at Step ${currentStep.stepNumber}?`,
-    'Give me a hint for this step',
-    'Show a worked solution',
-  ];
+  const turnsRemaining = Math.max(0, LIVE_TUTOR_LIMITS.maxTurns - runState.turnsUsed);
+  const effectiveMaxHints = getEffectiveMaxHints(runState.clarificationsUsed);
+  const hintsRemaining = Math.max(0, effectiveMaxHints - runState.hintsUsed);
+  const clarificationsRemaining = Math.max(
+    0,
+    LIVE_TUTOR_LIMITS.maxClarifications - runState.clarificationsUsed,
+  );
+  const canSubmitTurn = !runState.isComplete && turnsRemaining > 0 && !isLoading;
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const trimmed = draft.trim();
-    if (!trimmed || isLoading) {
+    if (!canSubmitTurn) {
       return;
     }
+    const submitted = draft;
     setDraft('');
-    onSendMessage(trimmed);
+    onSendMessage(submitted);
   };
 
   return (
@@ -57,7 +65,7 @@ export function LiveGeminiTutor({
             <OrbMark size="sm" />
             <div>
               <h2 className="text-sm font-semibold text-text">Binary Search AI Tutor</h2>
-              <p className="text-[11px] text-text-muted">Live Gemini AI via Mindora backend API</p>
+              <p className="text-[11px] text-text-muted">Live Gemini AI · Teach, Don&apos;t Tell</p>
             </div>
           </div>
 
@@ -87,26 +95,41 @@ export function LiveGeminiTutor({
             </span>
           </div>
           <p className="mt-1 text-text-muted">
-            {isTargetFoundStep
-              ? `array[${currentStep.mid}] = ${currentStep.midValue} equals target ${target}. Ask Gemini any follow-up question!`
-              : `Ask Gemini about low, mid, high, why the search range changes, or test your reasoning for Step ${currentStep.stepNumber}.`}
+            Explain how Binary Search finds target {target} in [3, 8, 12, 17, 23, 31, 38, 42, 56]
+            using zero-based indexing (low, mid, high, and why halves are discarded).
           </p>
+        </div>
+
+        {/* Application-enforced counters */}
+        <div
+          aria-label="Live AI run limits"
+          className="flex flex-wrap gap-2 text-[11px] text-text-muted"
+        >
+          <span className="rounded-lg border border-border bg-surface px-2 py-1">
+            Turns left: <strong className="text-text">{turnsRemaining}</strong> /{' '}
+            {LIVE_TUTOR_LIMITS.maxTurns}
+          </span>
+          <span className="rounded-lg border border-border bg-surface px-2 py-1">
+            Hints left: <strong className="text-text">{hintsRemaining}</strong> /{' '}
+            {effectiveMaxHints}
+          </span>
+          <span className="rounded-lg border border-border bg-surface px-2 py-1">
+            Clarifications left: <strong className="text-text">{clarificationsRemaining}</strong> /{' '}
+            {LIVE_TUTOR_LIMITS.maxClarifications}
+          </span>
         </div>
 
         <div
           aria-label="Live AI conversation"
           className="max-h-72 space-y-2.5 overflow-y-auto pr-1"
         >
-          {messages.length === 0 ? (
+          {runState.messages.length === 0 ? (
             <div className="rounded-xl border border-border bg-surface p-3 text-xs leading-relaxed text-text-muted">
-              Ask a question below or pick a quick prompt. Gemini sees your current{' '}
-              <code className="font-mono text-text">low</code>,{' '}
-              <code className="font-mono text-text">mid</code>, and{' '}
-              <code className="font-mono text-text">high</code> pointers and remembers this
-              session&apos;s conversation.
+              Submit your Binary Search trace or explanation below (up to 3 turns). Every submitted
+              message uses 1 turn.
             </div>
           ) : (
-            messages.map((msg) => (
+            runState.messages.map((msg) => (
               <div
                 key={msg.id}
                 className={`rounded-xl border p-3 text-xs leading-relaxed ${
@@ -133,10 +156,31 @@ export function LiveGeminiTutor({
               className="mr-4 flex items-center gap-2 rounded-xl border border-border bg-surface p-3 text-xs text-text-muted"
             >
               <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" aria-hidden="true" />
-              <span>Thinking with Gemini...</span>
+              <span>Assessing with Gemini...</span>
             </div>
           ) : null}
         </div>
+
+        {runState.summary ? (
+          <div
+            aria-label="Understanding Summary"
+            className="space-y-2 rounded-xl border border-accent/50 bg-accent-soft/30 p-3.5 text-xs"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-text">
+                <Award className="h-4 w-4 text-accent" aria-hidden="true" />
+                <span>Understanding Summary</span>
+              </span>
+              <Badge tone="accent">{runState.summary.level}</Badge>
+            </div>
+            <p className="text-text-muted">
+              <strong className="text-text">Evidence:</strong> {runState.summary.evidence}
+            </p>
+            <p className="text-text-muted">
+              <strong className="text-text">Next step:</strong> {runState.summary.nextStep}
+            </p>
+          </div>
+        ) : null}
 
         {error ? (
           <div
@@ -150,48 +194,75 @@ export function LiveGeminiTutor({
       </div>
 
       <div className="space-y-3 border-t border-border pt-3">
-        <div className="flex flex-wrap gap-1.5">
-          {quickPrompts.map((prompt) => (
-            <Button
-              key={prompt}
-              type="button"
-              variant="secondary"
-              size="sm"
+        {!runState.isComplete && turnsRemaining > 0 ? (
+          <form onSubmit={handleSubmit} className="space-y-2">
+            <label className="sr-only" htmlFor="live-gemini-tutor-input">
+              Ask or answer the Binary Search AI Tutor
+            </label>
+            <textarea
+              id="live-gemini-tutor-input"
+              aria-label="Ask or answer the Binary Search AI Tutor"
+              rows={2}
+              value={draft}
               disabled={isLoading}
-              onClick={() => onSendMessage(prompt)}
-            >
-              {prompt}
-            </Button>
-          ))}
-        </div>
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder="Enter your Binary Search trace (initial low/high, mids 4→6→5, values 23→38→31, final index 5)..."
+              className="w-full resize-none rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text placeholder:text-text-muted disabled:opacity-60"
+            />
 
-        <form onSubmit={handleSubmit} className="space-y-2">
-          <label className="sr-only" htmlFor="live-gemini-tutor-input">
-            Ask the Binary Search AI Tutor
-          </label>
-          <textarea
-            id="live-gemini-tutor-input"
-            aria-label="Ask the Binary Search AI Tutor"
-            rows={2}
-            value={draft}
-            disabled={isLoading}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder="Ask a question about this step, e.g. Why do we move low to mid + 1?"
-            className="w-full resize-none rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text placeholder:text-text-muted disabled:opacity-60"
-          />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Button type="submit" variant="primary" size="sm" disabled={!canSubmitTurn}>
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{isLoading ? 'Sending...' : 'Submit Turn'}</span>
+                </Button>
 
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={isLoading}
+                  onClick={onShowSolution}
+                >
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Show Solution</span>
+                </Button>
+              </div>
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={isLoading}
+                onClick={() => {
+                  setDraft('');
+                  onStartNewRun();
+                }}
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Start New Run</span>
+              </Button>
+            </div>
+          </form>
+        ) : (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Button type="submit" variant="primary" size="sm" disabled={isLoading || !draft.trim()}>
-              <Send className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{isLoading ? 'Sending...' : 'Ask AI Tutor'}</span>
-            </Button>
-
-            <Button type="button" variant="ghost" size="sm" disabled={isLoading} onClick={onReset}>
+            <span className="text-xs text-text-muted">
+              Run complete. Start a new run to try again.
+            </span>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setDraft('');
+                onStartNewRun();
+              }}
+            >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Clear chat</span>
+              <span>Start New Run</span>
             </Button>
           </div>
-        </form>
+        )}
       </div>
     </Card>
   );

@@ -55,6 +55,25 @@ export function sendError(res: ServerResponse, error: unknown, requestId: string
 }
 
 export async function readJsonBody(req: IncomingMessage, maxBytes: number): Promise<unknown> {
+  const preParsed = (req as IncomingMessage & { body?: unknown }).body;
+  if (preParsed !== undefined) {
+    if (typeof preParsed === 'string') {
+      if (Buffer.byteLength(preParsed, 'utf8') > maxBytes) {
+        throw new PayloadTooLargeError(`Request body exceeds ${maxBytes} bytes limit.`);
+      }
+      try {
+        return JSON.parse(preParsed) as unknown;
+      } catch {
+        throw new ValidationError('Request body must be valid JSON.');
+      }
+    }
+    const serializedBytes = Buffer.byteLength(JSON.stringify(preParsed) ?? '', 'utf8');
+    if (serializedBytes > maxBytes) {
+      throw new PayloadTooLargeError(`Request body exceeds ${maxBytes} bytes limit.`);
+    }
+    return preParsed;
+  }
+
   const chunks: Buffer[] = [];
   let totalBytes = 0;
 

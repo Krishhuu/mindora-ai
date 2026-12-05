@@ -91,6 +91,12 @@ function parseContext(raw: unknown): BinarySearchTutorContext | undefined {
     });
   }
 
+  const turnNumber =
+    ctx.turnNumber !== undefined ? requireInteger(ctx, 'turnNumber', 1) : undefined;
+  const hintsUsed = ctx.hintsUsed !== undefined ? requireInteger(ctx, 'hintsUsed', 0) : undefined;
+  const clarificationsUsed =
+    ctx.clarificationsUsed !== undefined ? requireInteger(ctx, 'clarificationsUsed', 0) : undefined;
+
   return {
     array,
     target,
@@ -100,6 +106,9 @@ function parseContext(raw: unknown): BinarySearchTutorContext | undefined {
     mid,
     midValue,
     ...(ctx.isComplete !== undefined ? { isComplete: ctx.isComplete } : {}),
+    ...(turnNumber !== undefined ? { turnNumber } : {}),
+    ...(hintsUsed !== undefined ? { hintsUsed } : {}),
+    ...(clarificationsUsed !== undefined ? { clarificationsUsed } : {}),
   };
 }
 

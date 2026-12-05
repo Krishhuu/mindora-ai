@@ -14,8 +14,7 @@
     "noUncheckedIndexedAccess": true,
     "isolatedModules": true,
     "skipLibCheck": true,
-    "outDir": "dist-server",
-    "rootDir": "server"
+    "outDir": "dist-server"
   },
-  "include": ["server/**/*.ts"]
+  "include": ["server/**/*.ts", "api/**/*.ts"]
 }

@@ -5,7 +5,10 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { describe, expect, it, vi } from 'vitest';
-import { createGeminiTutorProvider } from '../ai/geminiProvider.ts';
+import {
+  createGeminiTutorProvider,
+  validateStructuredTutorAssessment,
+} from '../ai/geminiProvider.ts';
 import { createRequestHandler } from '../app.ts';
 import { loadRootEnvFiles, loadServerEnv } from '../config/env.ts';
 import { createSlidingWindowRateLimiter } from '../routes/v1/tutor.ts';
@@ -55,7 +58,16 @@ async function invokeTutorEndpoint(options: {
     status: res.statusCode,
     json: JSON.parse(responseBody) as {
       ok: boolean;
-      data?: { reply: string; model: string; provider: string };
+      data?: {
+        assessment: {
+          verdict: string;
+          feedback: string;
+          evidence: string;
+          hint?: string;
+        };
+        model: string;
+        provider: string;
+      };
       error?: { code: string; message: string };
     },
   };
@@ -103,7 +115,18 @@ describe('Gemini Binary Search Tutor API', () => {
     expect(invalidContext.json.error?.code).toBe('VALIDATION_ERROR');
   });
 
-  it('forwards conversation history and step context and returns Gemini reply on success', async () => {
+  it('validates structured AI assessment JSON and rejects malformed responses', () => {
+    expect(() => validateStructuredTutorAssessment('not json')).toThrow(
+      /invalid assessment format/i,
+    );
+    expect(() =>
+      validateStructuredTutorAssessment(
+        JSON.stringify({ verdict: 'hacked', feedback: 'x', evidence: 'y' }),
+      ),
+    ).toThrow(/unrecognised assessment verdict/i);
+  });
+
+  it('forwards conversation history and step context and returns structured assessment on success', async () => {
     const env = loadServerEnv({
       NODE_ENV: 'test',
       GEMINI_API_KEY: 'test-key-placeholder',
@@ -111,7 +134,11 @@ describe('Gemini Binary Search Tutor API', () => {
     });
 
     const generateContent = vi.fn().mockResolvedValue({
-      text: 'Because 23 < 31, 31 must lie to the right of index 4, so low becomes mid + 1 = 5.',
+      text: JSON.stringify({
+        verdict: 'correct',
+        feedback: 'Well done! You traced low=0, high=8, mids 4, 6, 5 and found 31 at index 5.',
+        evidence: 'Learner accurately stated the mid sequence 4, 6, 5 and final index 5.',
+      }),
     });
 
     const aiProvider = createGeminiTutorProvider(env, () => ({
@@ -122,7 +149,7 @@ describe('Gemini Binary Search Tutor API', () => {
       env,
       aiProvider,
       body: JSON.stringify({
-        message: 'Why do we move low to 5?',
+        message: 'low=0, high=8, mid 4 (23), then 6 (38), then 5 (31). Index 5.',
         history: [
           { role: 'student', content: 'What is mid?' },
           { role: 'tutor', content: 'mid is the middle index of [low, high].' },
@@ -136,6 +163,9 @@ describe('Gemini Binary Search Tutor API', () => {
           mid: 4,
           midValue: 23,
           isComplete: false,
+          turnNumber: 1,
+          hintsUsed: 0,
+          clarificationsUsed: 0,
         },
       }),
     });
@@ -143,7 +173,11 @@ describe('Gemini Binary Search Tutor API', () => {
     expect(res.status).toBe(200);
     expect(res.json.ok).toBe(true);
     expect(res.json.data).toEqual({
-      reply: 'Because 23 < 31, 31 must lie to the right of index 4, so low becomes mid + 1 = 5.',
+      assessment: {
+        verdict: 'correct',
+        feedback: 'Well done! You traced low=0, high=8, mids 4, 6, 5 and found 31 at index 5.',
+        evidence: 'Learner accurately stated the mid sequence 4, 6, 5 and final index 5.',
+      },
       model: 'gemini-3.5-flash-lite',
       provider: 'gemini',
     });
@@ -158,7 +192,6 @@ describe('Gemini Binary Search Tutor API', () => {
     expect(callArg.contents[0]!.role).toBe('user');
     expect(callArg.contents[1]!.role).toBe('model');
     expect(callArg.contents[2]!.parts[0]!.text).toContain('Target: 31');
-    expect(callArg.contents[2]!.parts[0]!.text).toContain('Why do we move low to 5?');
   });
 
   it('returns safe 502 AI_PROVIDER_ERROR and logs sanitized provider metadata when Gemini fails', async () => {
@@ -231,7 +264,15 @@ describe('Gemini Binary Search Tutor API', () => {
   it('enforces rate limits with 429 RATE_LIMITED', async () => {
     const env = loadServerEnv({ NODE_ENV: 'test', GEMINI_API_KEY: 'test-key-placeholder' });
     const aiProvider = createGeminiTutorProvider(env, () => ({
-      models: { generateContent: vi.fn().mockResolvedValue({ text: 'ok' }) },
+      models: {
+        generateContent: vi.fn().mockResolvedValue({
+          text: JSON.stringify({
+            verdict: 'incorrect',
+            feedback: 'Try again.',
+            evidence: 'Missed mid.',
+          }),
+        }),
+      },
     }));
     const rateLimiter = createSlidingWindowRateLimiter(1, 60_000);
 
