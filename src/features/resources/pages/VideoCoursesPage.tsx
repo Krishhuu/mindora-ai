@@ -1,5 +1,6 @@
 import { PlaySquare } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { CreatorLearningHubSection } from '@/features/resources/components/CreatorLearningHubSection';
 import { ResourceCard } from '@/features/resources/components/ResourceCard';
 import { VIDEO_COURSE_CATEGORIES } from '@/features/resources/data/resources';
 import { useSavedResources } from '@/features/resources/hooks/useSavedResources';
@@ -61,6 +62,8 @@ export function VideoCoursesPage() {
           );
         })}
       </div>
+
+      <CreatorLearningHubSection />
     </div>
   );
 }

@@ -61,8 +61,11 @@ export function filterResources(
     const matchesTitle = resource.title.toLowerCase().includes(normalizedQuery);
     const matchesProvider = resource.provider.toLowerCase().includes(normalizedQuery);
     const matchesDescription = resource.description.toLowerCase().includes(normalizedQuery);
+    const matchesSubject = resource.subjects.some((item) =>
+      item.toLowerCase().includes(normalizedQuery),
+    );
 
-    return matchesTitle || matchesProvider || matchesDescription;
+    return matchesTitle || matchesProvider || matchesDescription || matchesSubject;
   });
 }
 

@@ -167,6 +167,13 @@ Completed in Custom Binary Search Playground:
 - Added `tests/customPlayground.test.tsx` (5 tests) and verified `npm run format`, `npm run typecheck`, `npm run lint`, `npm test` (15 test files, 104 tests passed), `npm run build`, and `npm run format:check`.
 - Verified all 5 playground states in browser on `http://localhost:5173/workspace/binary-search/playground` (custom input, unsorted validation alert, active Step 1 pointers, Step 3 success + complexity, and target-not-found with duplicate notice).
 
+Completed in Creator Learning Hub (Free Video Resources expansion):
+- Added `src/features/resources/data/creatorPlaylists.ts` with 4 featured creators (`Apna College`, `CodeWithHarry`, `Magnet Brains`, `Mohit Tyagi / Competishun`) and 17 URL-verified YouTube playlists/collections across `Programming`, `Mathematics`, `Physics`, and `Chemistry`.
+- Replaced 3 unavailable/404 Magnet Brains playlist IDs from the initial brief with verified live Magnet Brains Class 12 CBSE playlists (explicitly scoped to CBSE Class 12, not labelled as complete JEE courses).
+- Updated `resource.ts`, `searchResources.ts`, `ResourceCard.tsx`, `savedResources.ts`, `SavedResourcesPage.tsx`, `CreatorLearningHubSection.tsx`, and `VideoCoursesPage.tsx` to preserve all 13 existing `RESOURCE_CATALOGUE` entries while adding `YouTube Playlist` cards, `Watch Playlist` external links, creator/subject/level/search filtering, and `localStorage` save/unsave support.
+- Added `tests/creatorHub.test.tsx` (4 tests) and verified `npm run format`, `npm run typecheck`, `npm run lint`, `npm test` (16 test files, 108 tests passed), `npm run build`, and `npm run format:check`.
+- Verified in browser on `http://localhost:5173/workspace/video-courses` and `/workspace/saved` across desktop (`1280x800`) and mobile (`390x844`) viewports with 0 console errors.
+
 Next milestone (pending approval): **Phase 2, Task 4** or next focused demo.
 
 ## 6. Pending decisions

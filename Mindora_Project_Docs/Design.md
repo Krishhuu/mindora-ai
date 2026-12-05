@@ -89,6 +89,7 @@ Implemented Focused MVP UI (`/workspace/binary-search` & `/workspace/binary-sear
 - Interactive array visualiser (`ArrayVisualiser.tsx`) with zero-based index labels, `low`/`mid`/`high` pointer pills (auto-compacting to `L`/`M`/`H` when multiple pointers share a cell), eliminated-range dimming, `Math.floor` mid explanation, target-found & target-not-found finished states, optional `O(log n)` time / `O(1)` auxiliary space complexity summary, and `Previous Step` / `Next Step` / `Reset` / optional `New Search` controls.
 - Side-by-side `GuidedDemoTutor.tsx` synchronised 1:1 with the active step, explicitly labelled `"Deterministic local demo guidance (not a live AI model)"` with `3` turns, `2` hints, `1` clarification limits, and stale-step answer prevention.
 - `CustomPlaygroundPage.tsx` with `BinarySearchModeTabs.tsx` navigation, quick presets (`Example (31 in [3..56])` and `Negatives & Duplicates`), strict ascending-integer validation (`validateCustomSearchInput`), duplicate-value notice, and a deterministic `Step-by-step Trace` log.
+- `CreatorLearningHubSection.tsx` inside `/workspace/video-courses` featuring `Explore by Creator` cards (Apna College, CodeWithHarry, Magnet Brains, Mohit Tyagi / Competishun), search and creator/subject/education-level filters, grouped `Programming Playlists`, `Mathematics`, `Physics`, and `Chemistry` sections, `Watch Playlist` external YouTube links, and `localStorage`-backed bookmarking via `SavedResourcesPage.tsx`.
 
 ## 6. AI orb identity
 

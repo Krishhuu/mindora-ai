@@ -1,8 +1,11 @@
+import { CREATOR_PLAYLISTS } from '@/features/resources/data/creatorPlaylists';
 import { RESOURCE_CATALOGUE } from '@/features/resources/data/resources';
 
 export const SAVED_RESOURCES_STORAGE_KEY = 'mindora-saved-resources';
 
-const VALID_RESOURCE_IDS = new Set(RESOURCE_CATALOGUE.map((resource) => resource.id));
+const VALID_RESOURCE_IDS = new Set(
+  [...RESOURCE_CATALOGUE, ...CREATOR_PLAYLISTS].map((resource) => resource.id),
+);
 
 /**
  * Reads saved resource IDs from local browser storage.

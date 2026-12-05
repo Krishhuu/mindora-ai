@@ -2,12 +2,15 @@ import { ArrowRight, Bookmark } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/Card';
 import { ResourceCard } from '@/features/resources/components/ResourceCard';
+import { CREATOR_PLAYLISTS } from '@/features/resources/data/creatorPlaylists';
 import { RESOURCE_CATALOGUE } from '@/features/resources/data/resources';
 import { useSavedResources } from '@/features/resources/hooks/useSavedResources';
 
+const ALL_SAVABLE_RESOURCES = [...RESOURCE_CATALOGUE, ...CREATOR_PLAYLISTS];
+
 export function SavedResourcesPage() {
   const { savedIds, isSaved, toggleSave } = useSavedResources();
-  const savedResources = RESOURCE_CATALOGUE.filter((resource) => savedIds.includes(resource.id));
+  const savedResources = ALL_SAVABLE_RESOURCES.filter((resource) => savedIds.includes(resource.id));
 
   return (
     <div className="space-y-8">

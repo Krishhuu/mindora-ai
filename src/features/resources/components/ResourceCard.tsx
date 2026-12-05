@@ -54,6 +54,12 @@ export function ResourceCard({ resource, isSaved, onToggleSave }: ResourceCardPr
             <dt className="font-medium text-text">Levels:</dt>
             <dd>{resource.educationLevels.join(', ')}</dd>
           </div>
+          {resource.language ? (
+            <div className="flex flex-wrap gap-1.5">
+              <dt className="font-medium text-text">Language:</dt>
+              <dd>{resource.language}</dd>
+            </div>
+          ) : null}
           <div className="flex flex-wrap gap-1.5">
             <dt className="font-medium text-text">Subjects:</dt>
             <dd>{resource.subjects.join(', ')}</dd>
@@ -86,7 +92,11 @@ export function ResourceCard({ resource, isSaved, onToggleSave }: ResourceCardPr
           rel="noopener noreferrer"
           className="inline-flex w-full items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-medium text-text transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent"
         >
-          <span>Open official provider ({hostLabel})</span>
+          <span>
+            {resource.resourceType === 'YouTube Playlist'
+              ? `Watch Playlist (${hostLabel})`
+              : `Open official provider (${hostLabel})`}
+          </span>
           <span className="inline-flex items-center gap-1 text-[11px] text-text-muted">
             <span>Leaves Mindora</span>
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
