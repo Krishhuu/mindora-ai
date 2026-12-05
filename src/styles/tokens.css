@@ -1,0 +1,82 @@
+/* Mindora AI Design Tokens
+ * Brand Palette:
+ *   Obsidian:   #171A18
+ *   Amber:      #D8A66B
+ *   Warm Ivory: #F1E9DA
+ *   Sage:       #A9B6AA
+ */
+
+:root {
+  /* Raw brand palette */
+  --brand-obsidian: #171a18;
+  --brand-amber: #d8a66b;
+  --brand-warm-ivory: #f1e9da;
+  --brand-sage: #a9b6aa;
+
+  /* Typography & layout */
+  --font-sans:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
+    monospace;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+}
+
+/* Dark Theme (Obsidian-led) */
+[data-theme='dark'] {
+  --color-bg: #171a18;
+  --color-surface: #1e221f;
+  --color-surface-elevated: #252a26;
+  --color-text: #f1e9da;
+  --color-text-muted: #a9b6aa;
+  --color-border: rgba(169, 182, 170, 0.2);
+  --color-accent: #d8a66b;
+  --color-accent-soft: rgba(216, 166, 107, 0.14);
+  --color-accent-ink: #171a18;
+  --color-sage: #a9b6aa;
+  --color-success: #7eb88a;
+  --color-warning: #d8a66b;
+  --color-error: #e07a72;
+  --color-focus-ring: #d8a66b;
+}
+
+/* Light Theme (Warm Ivory-led) */
+[data-theme='light'] {
+  --color-bg: #f8f5ee;
+  --color-surface: #f1e9da;
+  --color-surface-elevated: #ffffff;
+  --color-text: #171a18;
+  --color-text-muted: #4b554d;
+  --color-border: rgba(23, 26, 24, 0.14);
+  --color-accent: #9a662b;
+  --color-accent-soft: rgba(216, 166, 107, 0.22);
+  --color-accent-ink: #ffffff;
+  --color-sage: #526155;
+  --color-success: #2f6f44;
+  --color-warning: #8f5c1e;
+  --color-error: #a63a33;
+  --color-focus-ring: #9a662b;
+}
+
+/* Warm Theme (Softer warm-neutral for extended study) */
+[data-theme='warm'] {
+  --color-bg: #efe5d4;
+  --color-surface: #e6d9c3;
+  --color-surface-elevated: #f6efe2;
+  --color-text: #171a18;
+  --color-text-muted: #49524a;
+  --color-border: rgba(23, 26, 24, 0.16);
+  --color-accent: #945f24;
+  --color-accent-soft: rgba(216, 166, 107, 0.28);
+  --color-accent-ink: #f6efe2;
+  --color-sage: #4e5d51;
+  --color-success: #2c6840;
+  --color-warning: #88561b;
+  --color-error: #9e352e;
+  --color-focus-ring: #945f24;
+}
