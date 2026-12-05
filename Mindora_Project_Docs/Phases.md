@@ -62,6 +62,7 @@ Deliverables:
 - [x] Focused MVP: Binary Search Interactive Tutor (`/workspace/binary-search`) with zero-based interactive array visualiser, deterministic rule-based guided demo tutor (3 turns, 2 hints, 1 clarification), isolated local React state, and full unit/UI tests.
 - [x] Custom Binary Search Playground (`/workspace/binary-search/playground`) with strict ascending-integer validation, quick presets, duplicate-value notice, target-not-found state, `O(log n)` / `O(1)` complexity summary, deterministic step-by-step trace log, and unit/UI + browser verification.
 - [x] Creator Learning Hub (`/workspace/video-courses`) expanding Free Video Resources with 17 curated, URL-verified YouTube playlists/collections from Apna College, CodeWithHarry, Magnet Brains (Class 12 CBSE), and Mohit Tyagi / Competishun, with creator/subject/level filters, `Watch Playlist` external links, and `localStorage` save/unsave support.
+- [x] First Real Gemini AI Integration: server-side `@google/genai` adapter (`gemini-2.5-flash` configurable via `GEMINI_MODEL` and `GEMINI_API_KEY`), `POST /api/v1/tutor/binary-search` with request/context validation, 15s timeout, rate limiting, and `Live Gemini AI` mode in `BinarySearchTutorPage` alongside deterministic Demo Mode.
 - [ ] Authentication & database connection (profile isolation & live migration).
 - [ ] Provider-independent server-side AI Gateway and live text tutoring integration.
 - [ ] Local-to-account migration flow (`localStorage` → PostgreSQL) with explicit user consent.

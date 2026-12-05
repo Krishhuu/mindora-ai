@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 export type NodeEnvironment = 'development' | 'test' | 'production';
 
 export interface ServerEnv {
@@ -11,6 +14,9 @@ export interface ServerEnv {
   supabaseServiceRoleKey?: string;
   aiProvider?: string;
   aiApiKey?: string;
+  geminiApiKey?: string;
+  geminiModel: string;
+  aiTimeoutMs: number;
 }
 
 const VALID_NODE_ENVS: ReadonlySet<NodeEnvironment> = new Set([
@@ -77,6 +83,28 @@ function optionalNonEmpty(raw: string | undefined): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
+function parseAiTimeoutMs(raw: string | undefined): number {
+  if (!raw) {
+    return 15_000;
+  }
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1000 || parsed > 60_000) {
+    throw new Error(
+      `Invalid AI_REQUEST_TIMEOUT_MS: "${raw}". Expected an integer between 1000 and 60000.`,
+    );
+  }
+  return parsed;
+}
+
+export function loadRootEnvFiles(rootDir: string): void {
+  for (const filename of ['.env.local', '.env']) {
+    const filePath = resolve(rootDir, filename);
+    if (existsSync(filePath)) {
+      process.loadEnvFile(filePath);
+    }
+  }
+}
+
 export function loadServerEnv(source: Record<string, string | undefined> = process.env): ServerEnv {
   const rawEnv = source.NODE_ENV?.trim() || 'development';
   if (!VALID_NODE_ENVS.has(rawEnv as NodeEnvironment)) {
@@ -103,5 +131,8 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
     supabaseServiceRoleKey: optionalNonEmpty(source.SUPABASE_SERVICE_ROLE_KEY),
     aiProvider: optionalNonEmpty(source.AI_PROVIDER),
     aiApiKey: optionalNonEmpty(source.AI_API_KEY),
+    geminiApiKey: optionalNonEmpty(source.GEMINI_API_KEY) ?? optionalNonEmpty(source.AI_API_KEY),
+    geminiModel: optionalNonEmpty(source.GEMINI_MODEL) ?? 'gemini-3.5-flash-lite',
+    aiTimeoutMs: parseAiTimeoutMs(source.AI_REQUEST_TIMEOUT_MS),
   };
 }

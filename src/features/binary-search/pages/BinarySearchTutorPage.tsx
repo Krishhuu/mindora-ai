@@ -1,9 +1,10 @@
 import { Binary } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { ArrayVisualiser } from '@/features/binary-search/components/ArrayVisualiser';
 import { BinarySearchModeTabs } from '@/features/binary-search/components/BinarySearchModeTabs';
 import { GuidedDemoTutor } from '@/features/binary-search/components/GuidedDemoTutor';
+import { LiveGeminiTutor } from '@/features/binary-search/components/LiveGeminiTutor';
 import {
   DEFAULT_BINARY_SEARCH_ARRAY,
   DEFAULT_BINARY_SEARCH_TARGET,
@@ -18,6 +19,10 @@ import {
   getStepHint,
   getStepPrompt,
 } from '@/features/binary-search/lib/demoTutor';
+import {
+  requestBinarySearchTutorReply,
+  type LiveTutorTurn,
+} from '@/features/binary-search/lib/tutorApi';
 import type { DemoTutorMessage, SearchDecision } from '@/features/binary-search/types/binarySearch';
 
 export function BinarySearchTutorPage() {
@@ -32,6 +37,11 @@ export function BinarySearchTutorPage() {
   const [hintsUsed, setHintsUsed] = useState(0);
   const [clarificationsUsed, setClarificationsUsed] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
+  const [tutorMode, setTutorMode] = useState<'demo' | 'live-ai'>('demo');
+  const [liveMessages, setLiveMessages] = useState<LiveTutorTurn[]>([]);
+  const [liveLoading, setLiveLoading] = useState(false);
+  const [liveError, setLiveError] = useState<string | null>(null);
+  const liveInFlightRef = useRef(false);
 
   const [messages, setMessages] = useState<DemoTutorMessage[]>(() => {
     const firstStep = trace.steps[0];
@@ -237,6 +247,68 @@ export function BinarySearchTutorPage() {
     ]);
   }, [clarificationsUsed, currentStepIndex, isComplete, trace]);
 
+  const handleSendLiveMessage = useCallback(
+    async (rawMessage: string) => {
+      const trimmed = rawMessage.trim();
+      const step = trace.steps[currentStepIndex];
+      if (!trimmed || !step || liveInFlightRef.current) {
+        return;
+      }
+
+      liveInFlightRef.current = true;
+      setLiveLoading(true);
+      setLiveError(null);
+
+      const studentTurn: LiveTutorTurn = {
+        id: `live-student-${Date.now()}`,
+        role: 'student',
+        content: trimmed,
+      };
+      const priorHistory = liveMessages.map(({ role, content }) => ({ role, content }));
+      setLiveMessages((prev) => [...prev, studentTurn]);
+
+      try {
+        const result = await requestBinarySearchTutorReply({
+          message: trimmed,
+          history: priorHistory,
+          context: {
+            array: trace.array,
+            target: trace.target,
+            stepNumber: step.stepNumber,
+            low: step.low,
+            high: step.high,
+            mid: step.mid,
+            midValue: step.midValue,
+            isComplete: step.decision === 'found',
+          },
+        });
+
+        setLiveMessages((prev) => [
+          ...prev,
+          {
+            id: `live-tutor-${Date.now()}`,
+            role: 'tutor',
+            content: result.reply,
+            model: result.model,
+          },
+        ]);
+      } catch (err) {
+        setLiveError(
+          err instanceof Error ? err.message : 'Unable to reach the Gemini AI tutor right now.',
+        );
+      } finally {
+        liveInFlightRef.current = false;
+        setLiveLoading(false);
+      }
+    },
+    [currentStepIndex, liveMessages, trace],
+  );
+
+  const handleResetLiveChat = useCallback(() => {
+    setLiveMessages([]);
+    setLiveError(null);
+  }, []);
+
   const currentStep = trace.steps[currentStepIndex]!;
 
   return (
@@ -277,21 +349,36 @@ export function BinarySearchTutorPage() {
         </div>
 
         <div className="lg:col-span-5">
-          <GuidedDemoTutor
-            currentStep={currentStep}
-            totalSteps={trace.steps.length}
-            target={trace.target}
-            isCurrentStepSolved={solvedStepIndices.includes(currentStepIndex)}
-            messages={messages}
-            turnsUsed={turnsUsed}
-            hintsUsed={hintsUsed}
-            clarificationsUsed={clarificationsUsed}
-            isComplete={isComplete}
-            onSelectDecision={handleSelectDecision}
-            onRequestHint={handleRequestHint}
-            onRequestClarification={handleRequestClarification}
-            onReset={handleReset}
-          />
+          {tutorMode === 'live-ai' ? (
+            <LiveGeminiTutor
+              currentStep={currentStep}
+              totalSteps={trace.steps.length}
+              target={trace.target}
+              messages={liveMessages}
+              isLoading={liveLoading}
+              error={liveError}
+              onSendMessage={(msg) => void handleSendLiveMessage(msg)}
+              onReset={handleResetLiveChat}
+              onSwitchToDemo={() => setTutorMode('demo')}
+            />
+          ) : (
+            <GuidedDemoTutor
+              currentStep={currentStep}
+              totalSteps={trace.steps.length}
+              target={trace.target}
+              isCurrentStepSolved={solvedStepIndices.includes(currentStepIndex)}
+              messages={messages}
+              turnsUsed={turnsUsed}
+              hintsUsed={hintsUsed}
+              clarificationsUsed={clarificationsUsed}
+              isComplete={isComplete}
+              onSelectDecision={handleSelectDecision}
+              onRequestHint={handleRequestHint}
+              onRequestClarification={handleRequestClarification}
+              onReset={handleReset}
+              onSwitchToLiveAi={() => setTutorMode('live-ai')}
+            />
+          )}
         </div>
       </div>
     </div>

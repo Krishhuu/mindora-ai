@@ -174,7 +174,13 @@ Completed in Creator Learning Hub (Free Video Resources expansion):
 - Added `tests/creatorHub.test.tsx` (4 tests) and verified `npm run format`, `npm run typecheck`, `npm run lint`, `npm test` (16 test files, 108 tests passed), `npm run build`, and `npm run format:check`.
 - Verified in browser on `http://localhost:5173/workspace/video-courses` and `/workspace/saved` across desktop (`1280x800`) and mobile (`390x844`) viewports with 0 console errors.
 
-Next milestone (pending approval): **Phase 2, Task 4** or next focused demo.
+Completed in First Real Gemini AI Integration:
+- Installed official `@google/genai` SDK and configured server-side `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-2.5-flash`), and `AI_REQUEST_TIMEOUT_MS` (default `15000`) in `server/config/env.ts` and `.env.example`.
+- Added `server/ai/geminiProvider.ts` (patient Binary Search teacher system instruction, `AbortController` timeout, `503 AI_NOT_CONFIGURED`, `504 AI_TIMEOUT`, `502 AI_PROVIDER_ERROR`) and `server/routes/v1/tutor.ts` (`POST /api/v1/tutor/binary-search` with input/history/context validation and 20 req/min rate limiter) wired into `server/app.ts` and `server/routes/v1/health.ts`.
+- Connected `BinarySearchTutorPage.tsx` to `POST /api/v1/tutor/binary-search` via `tutorApi.ts` and `LiveGeminiTutor.tsx` with a clear `Demo Mode` | `Live Gemini AI` toggle, loading/error states, duplicate-submit guard, and session conversation history.
+- Added `server/tests/tutor.test.ts` (6 tests) and `tests/liveTutor.test.tsx` (2 tests), preserving all deterministic Demo Mode and Custom Playground tests.
+
+Next milestone (pending approval): UI polish for Live Gemini AI tutor or Phase 2, Task 4.
 
 ## 6. Pending decisions
 

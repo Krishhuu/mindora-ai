@@ -1,6 +1,9 @@
+import { resolve } from 'node:path';
 import { createAppServer } from './app.ts';
-import { loadServerEnv } from './config/env.ts';
+import { loadRootEnvFiles, loadServerEnv } from './config/env.ts';
 import { createLogger } from './lib/logger.ts';
+
+loadRootEnvFiles(resolve(import.meta.dirname, '..'));
 
 const env = loadServerEnv();
 const logger = createLogger();

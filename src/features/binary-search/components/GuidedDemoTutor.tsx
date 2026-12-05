@@ -24,6 +24,7 @@ interface GuidedDemoTutorProps {
   onRequestHint: () => void;
   onRequestClarification: () => void;
   onReset: () => void;
+  onSwitchToLiveAi?: () => void;
 }
 
 const STEP_DECISION_OPTIONS: readonly SearchDecision[] = ['search-left', 'search-right'];
@@ -42,6 +43,7 @@ export function GuidedDemoTutor({
   onRequestHint,
   onRequestClarification,
   onReset,
+  onSwitchToLiveAi,
 }: GuidedDemoTutorProps) {
   const turnsRemaining = Math.max(0, DEMO_TUTOR_LIMITS.maxTurns - turnsUsed);
   const hintsRemaining = Math.max(0, DEMO_TUTOR_LIMITS.maxHints - hintsUsed);
@@ -67,7 +69,14 @@ export function GuidedDemoTutor({
               </p>
             </div>
           </div>
-          <Badge tone="neutral">Demo Mode</Badge>
+          <div className="flex items-center gap-1.5">
+            <Badge tone="neutral">Demo Mode</Badge>
+            {onSwitchToLiveAi ? (
+              <Button variant="secondary" size="sm" onClick={onSwitchToLiveAi}>
+                Live Gemini AI
+              </Button>
+            ) : null}
+          </div>
         </div>
 
         {/* Synchronised active step banner */}

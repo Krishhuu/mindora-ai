@@ -11,7 +11,7 @@ export interface HealthCheckResponse {
   capabilities: {
     database: DatabaseStatus;
     auth: AuthStatus;
-    aiGateway: 'not_configured' | 'configured_unconnected';
+    aiGateway: 'not_configured' | 'configured';
   };
 }
 
@@ -29,7 +29,7 @@ export function buildHealthResponse(
     capabilities: {
       database: dbStatus,
       auth: authStatus,
-      aiGateway: env.aiApiKey ? 'configured_unconnected' : 'not_configured',
+      aiGateway: env.geminiApiKey ? 'configured' : 'not_configured',
     },
   };
 }
