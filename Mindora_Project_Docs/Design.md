@@ -85,9 +85,10 @@ Architectural UX implications (Phase 2 blueprint):
 - **Local-to-account migration consent:** When authentication is introduced, surface an explicit prompt letting learners choose whether to import existing `localStorage` notes, pathways, and evidence into their account.
 - **Explainable recommendations:** Any adaptive recommendation must display a concise rationale and remain dismissible/overridable by the learner.
 
-Implemented Focused MVP UI (`/workspace/binary-search`):
-- Interactive 9-cell array visualiser (`ArrayVisualiser.tsx`) with zero-based index labels, `low`/`mid`/`high` pointer pills (auto-compacting to `L`/`M`/`H` when multiple pointers share a cell), eliminated-range dimming, `Math.floor` mid explanation, and `Previous Step` / `Next Step` / `Reset` controls.
+Implemented Focused MVP UI (`/workspace/binary-search` & `/workspace/binary-search/playground`):
+- Interactive array visualiser (`ArrayVisualiser.tsx`) with zero-based index labels, `low`/`mid`/`high` pointer pills (auto-compacting to `L`/`M`/`H` when multiple pointers share a cell), eliminated-range dimming, `Math.floor` mid explanation, target-found & target-not-found finished states, optional `O(log n)` time / `O(1)` auxiliary space complexity summary, and `Previous Step` / `Next Step` / `Reset` / optional `New Search` controls.
 - Side-by-side `GuidedDemoTutor.tsx` synchronised 1:1 with the active step, explicitly labelled `"Deterministic local demo guidance (not a live AI model)"` with `3` turns, `2` hints, `1` clarification limits, and stale-step answer prevention.
+- `CustomPlaygroundPage.tsx` with `BinarySearchModeTabs.tsx` navigation, quick presets (`Example (31 in [3..56])` and `Negatives & Duplicates`), strict ascending-integer validation (`validateCustomSearchInput`), duplicate-value notice, and a deterministic `Step-by-step Trace` log.
 
 ## 6. AI orb identity
 

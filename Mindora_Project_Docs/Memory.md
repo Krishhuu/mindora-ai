@@ -160,6 +160,13 @@ Completed in Focused MVP (Binary Search Interactive Tutor):
 - Verified in browser on `http://localhost:5173/workspace/binary-search` (all 6 scenarios passed: Step 1 -> Step 2 -> Step 3 success -> Reset -> Hint & incorrect answer -> Reset; latest screenshot at `final_step_10.png`).
 - Verification run: `npm run format`, `npm run typecheck`, `npm run lint` (0 errors, 0 warnings), `npm test` (14 test files, 99 tests passed), `npm run build`, `npm run build:server`, and `npm run format:check` all passed.
 
+Completed in Custom Binary Search Playground:
+- Added `src/features/binary-search/lib/validateCustomInput.ts` (`CUSTOM_SEARCH_PRESETS` and `validateCustomSearchInput` rejecting empty/non-integer/unsorted inputs while supporting negatives, duplicates, and single-element arrays).
+- Generalised `ArrayVisualiser.tsx` to support arbitrary array lengths, target-not-found finished state (`SearchX`), optional `O(log n)` time / `O(1)` auxiliary space complexity summary on finish, and optional `New Search` action.
+- Added `BinarySearchModeTabs.tsx` (`Guided Demo` vs `Custom Playground`) and `CustomPlaygroundPage.tsx` wired to `/workspace/binary-search/playground` in `src/app/router.tsx`.
+- Added `tests/customPlayground.test.tsx` (5 tests) and verified `npm run format`, `npm run typecheck`, `npm run lint`, `npm test` (15 test files, 104 tests passed), `npm run build`, and `npm run format:check`.
+- Verified all 5 playground states in browser on `http://localhost:5173/workspace/binary-search/playground` (custom input, unsorted validation alert, active Step 1 pointers, Step 3 success + complexity, and target-not-found with duplicate notice).
+
 Next milestone (pending approval): **Phase 2, Task 4** or next focused demo.
 
 ## 6. Pending decisions

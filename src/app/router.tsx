@@ -4,6 +4,7 @@ import { PublicLayout } from '@/app/layouts/PublicLayout';
 import { WorkspaceLayout } from '@/app/layouts/WorkspaceLayout';
 import { WorkspaceOverviewPage } from '@/features/dashboard/WorkspaceOverviewPage';
 import { BinarySearchTutorPage } from '@/features/binary-search/pages/BinarySearchTutorPage';
+import { CustomPlaygroundPage } from '@/features/binary-search/pages/CustomPlaygroundPage';
 import { LandingPage } from '@/features/landing/LandingPage';
 import { MaterialsPage } from '@/features/materials/MaterialsPage';
 import { NotesPage } from '@/features/notes/NotesPage';
@@ -42,6 +43,7 @@ export const appRoutes: RouteObject[] = [
       { index: true, element: <WorkspaceOverviewPage /> },
       { path: 'tutor', element: <TutorPage /> },
       { path: 'binary-search', element: <BinarySearchTutorPage /> },
+      { path: 'binary-search/playground', element: <CustomPlaygroundPage /> },
       { path: 'pathways', element: <PathwaysPage /> },
       { path: 'pathways/:pathwayId', element: <PathwayDetailPage /> },
       { path: 'subjects', element: <SubjectsPage /> },

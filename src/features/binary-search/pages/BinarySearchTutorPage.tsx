@@ -2,6 +2,7 @@ import { Binary } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { ArrayVisualiser } from '@/features/binary-search/components/ArrayVisualiser';
+import { BinarySearchModeTabs } from '@/features/binary-search/components/BinarySearchModeTabs';
 import { GuidedDemoTutor } from '@/features/binary-search/components/GuidedDemoTutor';
 import {
   DEFAULT_BINARY_SEARCH_ARRAY,
@@ -259,6 +260,7 @@ export function BinarySearchTutorPage() {
           using zero-based indexing. Step through the search range or test your reasoning with the
           guided demo tutor.
         </p>
+        <BinarySearchModeTabs />
       </header>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">

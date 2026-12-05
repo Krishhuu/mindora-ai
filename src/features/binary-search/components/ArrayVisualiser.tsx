@@ -1,4 +1,4 @@
-import { CheckCircle2, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, ChevronRight, RotateCcw, SearchX } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -12,6 +12,8 @@ interface ArrayVisualiserProps {
   onPreviousStep: () => void;
   onNextStep: () => void;
   onReset: () => void;
+  onNewSearch?: () => void;
+  showComplexityOnFinish?: boolean;
 }
 
 export function ArrayVisualiser({
@@ -22,6 +24,8 @@ export function ArrayVisualiser({
   onPreviousStep,
   onNextStep,
   onReset,
+  onNewSearch,
+  showComplexityOnFinish = false,
 }: ArrayVisualiserProps) {
   const step = steps[currentStepIndex];
 
@@ -36,6 +40,7 @@ export function ArrayVisualiser({
   const isFirst = currentStepIndex === 0;
   const isLast = currentStepIndex >= steps.length - 1;
   const isFound = step.decision === 'found';
+  const isNotFoundFinished = isLast && !isFound;
 
   return (
     <Card className="space-y-6 p-5 sm:p-6">
@@ -71,7 +76,7 @@ export function ArrayVisualiser({
       <div
         role="list"
         aria-label="Binary search array"
-        className="grid grid-cols-3 gap-2.5 sm:grid-cols-9"
+        className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 lg:grid-cols-9"
       >
         {array.map((value, index) => {
           const isEliminated = index < step.low || index > step.high;
@@ -125,7 +130,7 @@ export function ArrayVisualiser({
                 {pointers.map((ptr) => (
                   <span
                     key={ptr.key}
-                    className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none ${
+                    className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] leading-none font-semibold ${
                       isMid && isFound
                         ? 'bg-accent-ink/20 text-accent-ink'
                         : ptr.isMidPtr
@@ -142,7 +147,7 @@ export function ArrayVisualiser({
         })}
       </div>
 
-      {/* Transition explanation */}
+      {/* Transition explanation / result state */}
       <div
         className={`rounded-2xl border p-4 transition-colors duration-200 ${
           isFound ? 'border-accent/60 bg-accent-soft/60' : 'border-border bg-surface'
@@ -153,10 +158,27 @@ export function ArrayVisualiser({
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
             <div className="space-y-1">
               <div className="text-sm font-semibold text-text">
-                Success: Target {target} found at index {step.mid} ({step.stepNumber} middle
-                elements inspected)
+                Success: Target {target} found at index {step.mid} ({step.stepNumber}{' '}
+                {step.stepNumber === 1 ? 'middle element' : 'middle elements'} inspected)
               </div>
               <p className="text-xs leading-relaxed text-text-muted">{step.explanation}</p>
+            </div>
+          </div>
+        ) : isNotFoundFinished ? (
+          <div className="flex items-start gap-3">
+            <SearchX className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+            <div className="space-y-1">
+              <div className="text-sm font-semibold text-text">
+                Target {target} not found ({step.stepNumber}{' '}
+                {step.stepNumber === 1 ? 'middle element' : 'middle elements'} inspected)
+              </div>
+              <p className="text-xs leading-relaxed text-text-muted">
+                {step.explanation} The next search range has{' '}
+                <code className="font-mono text-text">
+                  low ({step.nextLow}) &gt; high ({step.nextHigh})
+                </code>
+                , so {target} is not in this array.
+              </p>
             </div>
           </div>
         ) : (
@@ -174,6 +196,34 @@ export function ArrayVisualiser({
         )}
       </div>
 
+      {showComplexityOnFinish && isLast ? (
+        <div
+          aria-label="Algorithm complexity"
+          className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-surface/60 p-4 sm:grid-cols-2"
+        >
+          <div className="space-y-1">
+            <div className="text-xs font-semibold text-text">
+              Time Complexity: <code className="font-mono text-accent">O(log n)</code>
+            </div>
+            <p className="text-xs leading-relaxed text-text-muted">
+              Every comparison eliminates roughly half of the remaining elements, so even large
+              sorted arrays take only a handful of steps.
+            </p>
+          </div>
+          <div className="space-y-1">
+            <div className="text-xs font-semibold text-text">
+              Auxiliary Space: <code className="font-mono text-accent">O(1)</code>
+            </div>
+            <p className="text-xs leading-relaxed text-text-muted">
+              Iterative Binary Search only tracks a few pointer variables (
+              <code className="font-mono text-text">low</code>,{' '}
+              <code className="font-mono text-text">mid</code>,{' '}
+              <code className="font-mono text-text">high</code>) regardless of array size.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
       {/* Navigation controls */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         <div className="flex items-center gap-2">
@@ -188,10 +238,17 @@ export function ArrayVisualiser({
           </Button>
         </div>
 
-        <Button variant="ghost" size="sm" onClick={onReset}>
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Reset</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="sm" onClick={onReset}>
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Reset</span>
+          </Button>
+          {onNewSearch ? (
+            <Button variant="secondary" size="sm" onClick={onNewSearch}>
+              New Search
+            </Button>
+          ) : null}
+        </div>
       </div>
     </Card>
   );

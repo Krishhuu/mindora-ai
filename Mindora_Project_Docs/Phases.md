@@ -60,6 +60,7 @@ Deliverables:
 - [x] Task 2: Backend Foundation (`server/` Node.js + TypeScript modular REST API, `GET /api/v1/health`, env validation, security headers/CORS, request validation, privacy-safe logger, and `db`/`auth` boundary abstractions).
 - [x] Task 3: Database Architecture & Persistence Foundation (provider-independent PostgreSQL via `pg`, 5 ordered SQL migrations in `server/db/migrations/` with one student profile per account, `withTransaction` / `withUserScope` RLS boundary, and optional `docker-compose.yml`).
 - [x] Focused MVP: Binary Search Interactive Tutor (`/workspace/binary-search`) with zero-based interactive array visualiser, deterministic rule-based guided demo tutor (3 turns, 2 hints, 1 clarification), isolated local React state, and full unit/UI tests.
+- [x] Custom Binary Search Playground (`/workspace/binary-search/playground`) with strict ascending-integer validation, quick presets, duplicate-value notice, target-not-found state, `O(log n)` / `O(1)` complexity summary, deterministic step-by-step trace log, and unit/UI + browser verification.
 - [ ] Authentication & database connection (profile isolation & live migration).
 - [ ] Provider-independent server-side AI Gateway and live text tutoring integration.
 - [ ] Local-to-account migration flow (`localStorage` → PostgreSQL) with explicit user consent.

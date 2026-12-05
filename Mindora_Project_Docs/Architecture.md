@@ -352,6 +352,7 @@ The web client separates the public experience from the student workspace using 
 - **`WorkspaceLayout`** (`src/app/layouts/WorkspaceLayout.tsx`) with grouped sidebar navigation (`src/components/navigation/WorkspaceNav.tsx`):
   - `/workspace` — `WorkspaceOverviewPage`
   - `/workspace/binary-search` — `BinarySearchTutorPage` (Focused MVP interactive Binary Search visualiser & deterministic demo tutor, local React state isolated from guest `localStorage`)
+- `/workspace/binary-search/playground` — `CustomPlaygroundPage` (Custom Binary Search Playground with strict ascending-integer validation, presets, `ArrayVisualiser` with complexity summary, and deterministic step-by-step trace log)
   - `/workspace/tutor` — `TutorPage` (Phase 1 Task 7 local foundation)
   - `/workspace/pathways` & `/workspace/pathways/:pathwayId` — `PathwaysPage` & `PathwayDetailPage`
   - `/workspace/subjects` & `/workspace/subjects/:subjectId` — `SubjectsPage` & `SubjectDetailPage`
