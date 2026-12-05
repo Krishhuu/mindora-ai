@@ -34,10 +34,24 @@ export function sendJson<T>(
 }
 
 export function sendError(res: ServerResponse, error: unknown, requestId: string): void {
-  const isAppError = error instanceof AppError;
-  const statusCode = isAppError ? error.statusCode : 500;
-  const code = isAppError ? error.code : 'INTERNAL_ERROR';
-  const message = isAppError ? error.message : 'An unexpected server error occurred.';
+  const isKnownAppError =
+    error instanceof AppError ||
+    (error !== null &&
+      typeof error === 'object' &&
+      'statusCode' in error &&
+      'code' in error &&
+      typeof (error as { statusCode: unknown }).statusCode === 'number' &&
+      typeof (error as { code: unknown }).code === 'string');
+
+  const statusCode = isKnownAppError ? (error as { statusCode: number }).statusCode : 500;
+  const code = isKnownAppError ? (error as { code: string }).code : 'INTERNAL_ERROR';
+  const message =
+    isKnownAppError && error instanceof Error
+      ? error.message
+      : 'An unexpected server error occurred.';
+  const details = isKnownAppError
+    ? (error as { details?: Record<string, unknown> }).details
+    : undefined;
 
   const payload: ApiErrorEnvelope = {
     ok: false,
@@ -45,7 +59,7 @@ export function sendError(res: ServerResponse, error: unknown, requestId: string
       code,
       message,
       requestId,
-      ...(isAppError && error.details ? { details: error.details } : {}),
+      ...(details ? { details } : {}),
     },
   };
 

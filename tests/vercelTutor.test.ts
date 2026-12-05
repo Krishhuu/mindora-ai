@@ -1,5 +1,8 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { resolve } from 'node:path';
+import { transform } from 'esbuild';
 import { describe, expect, it, vi } from 'vitest';
 import { createVercelTutorHandler } from '../api/v1/tutor/binary-search.ts';
 import { createGeminiTutorProvider } from '../server/ai/geminiProvider.ts';
@@ -162,5 +165,14 @@ describe('Vercel serverless function: api/v1/tutor/binary-search', () => {
     });
     expect(invalidRes.status).toBe(502);
     expect(invalidRes.json?.error?.code).toBe('AI_INVALID_RESPONSE');
+  });
+
+  it('is self-contained with zero relative .ts imports in compiled serverless JS', async () => {
+    const source = readFileSync(resolve('api/v1/tutor/binary-search.ts'), 'utf8');
+    expect(source).not.toMatch(/from\s+['"]\.\.?\//);
+
+    const compiled = await transform(source, { loader: 'ts', format: 'esm' });
+    expect(compiled.code).not.toMatch(/\.ts['"]/);
+    expect(compiled.code).toContain('@google/genai');
   });
 });
