@@ -1,17 +1,20 @@
 /* Mindora AI Design Tokens
- * Brand Palette:
- *   Obsidian:   #171A18
- *   Amber:      #D8A66B
- *   Warm Ivory: #F1E9DA
- *   Sage:       #A9B6AA
+ * Refined Brand Palette:
+ *   Neutral Obsidian: #111315
+ *   Secondary Charcoal: #191C1E
+ *   Card Surface: #24282A
+ *   Warm Ivory: #F3EDE2
+ *   Soft Stone: #B8B5AE
+ *   Soft Amber: #D6A15D
+ *   Muted Sage: #9EAD9F
  */
 
 :root {
   /* Raw brand palette */
-  --brand-obsidian: #171a18;
-  --brand-amber: #d8a66b;
-  --brand-warm-ivory: #f1e9da;
-  --brand-sage: #a9b6aa;
+  --brand-obsidian: #111315;
+  --brand-amber: #d6a15d;
+  --brand-warm-ivory: #f3ede2;
+  --brand-sage: #9ead9f;
 
   /* Typography & layout */
   --font-sans:
@@ -27,56 +30,56 @@
   --radius-xl: 1.5rem;
 }
 
-/* Dark Theme (Obsidian-led) */
+/* Dark Theme (Neutral Obsidian & Charcoal with Warm Ivory and Soft Amber) */
 [data-theme='dark'] {
-  --color-bg: #171a18;
-  --color-surface: #1e221f;
-  --color-surface-elevated: #252a26;
-  --color-text: #f1e9da;
-  --color-text-muted: #a9b6aa;
-  --color-border: rgba(169, 182, 170, 0.2);
-  --color-accent: #d8a66b;
-  --color-accent-soft: rgba(216, 166, 107, 0.14);
-  --color-accent-ink: #171a18;
-  --color-sage: #a9b6aa;
+  --color-bg: #111315;
+  --color-surface: #191c1e;
+  --color-surface-elevated: #24282a;
+  --color-text: #f3ede2;
+  --color-text-muted: #b8b5ae;
+  --color-border: rgba(243, 237, 226, 0.12);
+  --color-accent: #d6a15d;
+  --color-accent-soft: rgba(214, 161, 93, 0.14);
+  --color-accent-ink: #111315;
+  --color-sage: #9ead9f;
   --color-success: #7eb88a;
-  --color-warning: #d8a66b;
+  --color-warning: #d6a15d;
   --color-error: #e07a72;
-  --color-focus-ring: #d8a66b;
+  --color-focus-ring: #d6a15d;
 }
 
-/* Light Theme (Warm Ivory-led) */
+/* Light Theme (Clean Warm-White, Crisp Dark Ink, Restrained Amber) */
 [data-theme='light'] {
-  --color-bg: #f8f5ee;
-  --color-surface: #f1e9da;
+  --color-bg: #faf8f4;
+  --color-surface: #f2ede4;
   --color-surface-elevated: #ffffff;
-  --color-text: #171a18;
-  --color-text-muted: #4b554d;
-  --color-border: rgba(23, 26, 24, 0.14);
-  --color-accent: #9a662b;
-  --color-accent-soft: rgba(216, 166, 107, 0.22);
+  --color-text: #14171a;
+  --color-text-muted: #52565c;
+  --color-border: rgba(20, 23, 26, 0.12);
+  --color-accent: #9e6722;
+  --color-accent-soft: rgba(214, 161, 93, 0.18);
   --color-accent-ink: #ffffff;
-  --color-sage: #526155;
+  --color-sage: #516354;
   --color-success: #2f6f44;
   --color-warning: #8f5c1e;
   --color-error: #a63a33;
-  --color-focus-ring: #9a662b;
+  --color-focus-ring: #9e6722;
 }
 
-/* Warm Theme (Softer warm-neutral for extended study) */
+/* Warm Theme (Richer Cream & Earthy Neutral without Muddy Brown) */
 [data-theme='warm'] {
-  --color-bg: #efe5d4;
-  --color-surface: #e6d9c3;
-  --color-surface-elevated: #f6efe2;
-  --color-text: #171a18;
-  --color-text-muted: #49524a;
-  --color-border: rgba(23, 26, 24, 0.16);
-  --color-accent: #945f24;
-  --color-accent-soft: rgba(216, 166, 107, 0.28);
-  --color-accent-ink: #f6efe2;
-  --color-sage: #4e5d51;
+  --color-bg: #f3eadb;
+  --color-surface: #e9decb;
+  --color-surface-elevated: #faf4ea;
+  --color-text: #181a1c;
+  --color-text-muted: #53524d;
+  --color-border: rgba(24, 26, 28, 0.14);
+  --color-accent: #966122;
+  --color-accent-soft: rgba(214, 161, 93, 0.24);
+  --color-accent-ink: #faf4ea;
+  --color-sage: #4f5f51;
   --color-success: #2c6840;
   --color-warning: #88561b;
   --color-error: #9e352e;
-  --color-focus-ring: #945f24;
+  --color-focus-ring: #966122;
 }

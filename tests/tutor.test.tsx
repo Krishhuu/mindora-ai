@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@/app/ThemeProvider';
 import { appRoutes } from '@/app/router';
 import { loadStudyNotes } from '@/features/space/lib/spaceStorage';
@@ -94,11 +94,15 @@ describe('AI Tutor workspace UI', () => {
     }));
   });
 
-  it('renders tutor workspace, teaching modes, starter prompts, and coming-soon multimodal controls', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('renders tutor workspace, Live Gemini AI badge, teaching modes, and starter prompts', () => {
     renderTutorRoute();
 
     expect(screen.getByRole('heading', { name: 'AI Tutor' })).toBeInTheDocument();
-    expect(screen.getByText('AI gateway not yet connected')).toBeInTheDocument();
+    expect(screen.getByText('Live Gemini AI')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Image \(Coming soon\)/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Voice \(Coming soon\)/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Audio \(Coming soon\)/i })).toBeDisabled();
@@ -133,7 +137,24 @@ describe('AI Tutor workspace UI', () => {
     expect(screen.getByText('Learning context: Open exploration')).toBeInTheDocument();
   });
 
-  it('validates empty messages, handles Enter vs Shift+Enter, shows unavailable AI state, and saves to Notes', () => {
+  it('validates empty messages, handles Enter vs Shift+Enter, renders Markdown/code Gemini replies, and saves to Notes', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ok: true,
+          data: {
+            reply:
+              '### Recursion\nA function calling itself.\n```ts\nfunction f(n: number) {}\n```',
+            model: 'gemini-3.5-flash-lite',
+            provider: 'gemini',
+            mode: 'explain',
+          },
+        }),
+      } as Response),
+    );
+
     renderTutorRoute();
 
     const composer = screen.getByLabelText('Ask the AI Tutor a question');
@@ -145,30 +166,95 @@ describe('AI Tutor workspace UI', () => {
     // Shift+Enter does not send
     fireEvent.change(composer, { target: { value: 'Line 1' } });
     fireEvent.keyDown(composer, { key: 'Enter', shiftKey: true });
-    expect(screen.queryByText('Live AI responses are unavailable')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Conversation messages')).not.toBeInTheDocument();
 
-    // Enter sends message and shows honest unavailable AI notice
+    // Enter sends message to Gemini and renders Markdown + code block
     fireEvent.change(composer, { target: { value: 'What is recursion?' } });
     fireEvent.keyDown(composer, { key: 'Enter', shiftKey: false });
 
     const messagesRegion = screen.getByLabelText('Conversation messages');
     expect(within(messagesRegion).getByText('What is recursion?')).toBeInTheDocument();
-    expect(screen.getByText('Live AI responses are unavailable')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(within(messagesRegion).getByText('A function calling itself.')).toBeInTheDocument();
+      expect(within(messagesRegion).getByText('function f(n: number) {}')).toBeInTheDocument();
+    });
 
     // Save message as note in My Learning Space
-    fireEvent.click(screen.getByRole('button', { name: /Save as note/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /Save as note/i })[0]!);
     const notes = loadStudyNotes();
     expect(notes).toHaveLength(1);
     expect(notes[0]?.content).toBe('What is recursion?');
   });
 
-  it('creates, renames, switches, and deletes conversations with confirmation', () => {
+  it('shows loading state and error with Retry without generating fake responses', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        json: async () => ({
+          ok: false,
+          error: { code: 'AI_PROVIDER_ERROR', message: 'Temporary Gemini error.' },
+        }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          ok: true,
+          data: {
+            reply: 'Recovered answer from Gemini.',
+            model: 'gemini-3.5-flash-lite',
+            provider: 'gemini',
+            mode: 'explain',
+          },
+        }),
+      } as Response);
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderTutorRoute();
+
+    fireEvent.change(screen.getByLabelText('Ask the AI Tutor a question'), {
+      target: { value: 'Explain closures' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Temporary Gemini error.');
+    });
+    expect(screen.queryByText('Gemini Tutor')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => {
+      expect(screen.getByText('Recovered answer from Gemini.')).toBeInTheDocument();
+    });
+  });
+
+  it('creates, renames, switches, and deletes conversations with confirmation', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          ok: true,
+          data: {
+            reply: 'Gemini answer.',
+            model: 'gemini-3.5-flash-lite',
+            provider: 'gemini',
+            mode: 'explain',
+          },
+        }),
+      } as Response),
+    );
+
     renderTutorRoute();
 
     // Create first conversation via message
     const composer = screen.getByLabelText('Ask the AI Tutor a question');
     fireEvent.change(composer, { target: { value: 'First question' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => {
+      expect(screen.getByText('Gemini answer.')).toBeInTheDocument();
+    });
 
     // Create second conversation via New button
     fireEvent.click(screen.getByRole('button', { name: 'New' }));

@@ -18,9 +18,8 @@ export function TutorWelcome({ onSelectPrompt }: TutorWelcomeProps) {
             Start a guided study session
           </h2>
           <p className="max-w-xl text-sm leading-relaxed text-text-muted">
-            Choose a teaching mode and learning context, or pick a starter prompt below to populate
-            your question. Live AI responses will be enabled once the server-side AI gateway is
-            connected.
+            Choose a teaching mode and learning context, or pick a starter prompt below to start a
+            live Gemini tutoring session.
           </p>
         </div>
       </div>

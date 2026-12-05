@@ -1,10 +1,12 @@
-import { BookMarked, FileText, Info, MessageSquare } from 'lucide-react';
-import { useState } from 'react';
+import { AlertCircle, BookMarked, FileText, Loader2, RefreshCw, Sparkles } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { getSubjectById, getTopicById } from '@/features/subjects/lib/searchSubjects';
 import { ConversationSidebar } from '@/features/tutor/components/ConversationSidebar';
+import { MarkdownMessage } from '@/features/tutor/components/MarkdownMessage';
 import { MessageComposer } from '@/features/tutor/components/MessageComposer';
 import { TeachingModeSelector } from '@/features/tutor/components/TeachingModeSelector';
 import { TutorContextBar } from '@/features/tutor/components/TutorContextBar';
@@ -12,10 +14,21 @@ import { TutorWelcome } from '@/features/tutor/components/TutorWelcome';
 import { TEACHING_MODES } from '@/features/tutor/data/tutorModes';
 import { useTutorWorkspace } from '@/features/tutor/hooks/useTutorWorkspace';
 import {
+  requestGeneralTutorReply,
+  type GeneralTutorApiHistoryTurn,
+} from '@/features/tutor/lib/generalTutorApi';
+import {
   saveAssistantMessageAsExplanation,
   saveTutorMessageAsNote,
 } from '@/features/tutor/lib/tutorLearningSpaceBridge';
-import type { StarterPrompt, TutorMessage } from '@/features/tutor/types/tutor';
+import type { StarterPrompt, TeachingModeId, TutorMessage } from '@/features/tutor/types/tutor';
+
+interface PendingRetryRequest {
+  conversationId: string;
+  message: string;
+  mode: TeachingModeId;
+  history: readonly GeneralTutorApiHistoryTurn[];
+}
 
 export function TutorPage() {
   const [searchParams] = useSearchParams();
@@ -38,13 +51,73 @@ export function TutorPage() {
     renameConversation,
     deleteConversation,
     sendMessage,
-    startNewThread,
+    appendAssistantMessage,
   } = useTutorWorkspace({
     initialSubjectId: subjectParam,
     initialTopicId: topicParam,
   });
 
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [failedRequest, setFailedRequest] = useState<PendingRetryRequest | null>(null);
+  const inFlightRef = useRef(false);
+
+  const selectedSubject = getSubjectById(context.subjectId);
+  const selectedTopic = selectedSubject
+    ? getTopicById(selectedSubject, context.topicId)
+    : undefined;
+
+  const dispatchTutorRequest = async (params: PendingRetryRequest) => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    setIsGenerating(true);
+    setAiError(null);
+    setFailedRequest(null);
+
+    try {
+      const result = await requestGeneralTutorReply({
+        message: params.message,
+        mode: params.mode,
+        context: {
+          learningLevel: context.learningLevel,
+          ...(selectedSubject ? { subjectName: selectedSubject.name } : {}),
+          ...(selectedTopic ? { topicName: selectedTopic.name } : {}),
+        },
+        history: params.history,
+      });
+
+      appendAssistantMessage(params.conversationId, result.reply, result.mode);
+    } catch (error) {
+      setAiError(
+        error instanceof Error ? error.message : 'Unable to reach the Gemini AI tutor right now.',
+      );
+      setFailedRequest(params);
+    } finally {
+      inFlightRef.current = false;
+      setIsGenerating(false);
+    }
+  };
+
+  const handleSend = (rawContent: string): { ok: true } | { ok: false; error: string } => {
+    if (inFlightRef.current) {
+      return { ok: false, error: 'Please wait for the current AI response to finish.' };
+    }
+
+    const result = sendMessage(rawContent);
+    if (!result.ok) {
+      return result;
+    }
+
+    void dispatchTutorRequest({
+      conversationId: result.conversationId,
+      message: result.message.content,
+      mode: result.message.mode,
+      history: result.history,
+    });
+
+    return { ok: true };
+  };
 
   const handleSelectStarter = (starter: StarterPrompt) => {
     setSelectedMode(starter.mode);
@@ -71,14 +144,14 @@ export function TutorPage() {
             <h1 className="text-2xl font-semibold tracking-tight text-text sm:text-3xl">
               AI Tutor
             </h1>
-            <Badge tone="neutral">
-              <MessageSquare className="h-3 w-3" aria-hidden="true" />
-              <span>AI gateway not yet connected</span>
+            <Badge tone="accent">
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              <span>Live Gemini AI</span>
             </Badge>
           </div>
           <p className="max-w-2xl text-sm text-text-muted">
-            Structured teaching workspace for guided explanations, problem solving, and revision.
-            Conversations are stored locally on this device.
+            Structured teaching workspace for guided explanations, problem solving, quizzes, and
+            revision. Conversations are saved locally on this device.
           </p>
         </div>
       </header>
@@ -88,10 +161,16 @@ export function TutorPage() {
           <ConversationSidebar
             conversations={conversations}
             activeConversationId={activeConversationId}
-            onSelect={selectConversation}
+            onSelect={(id) => {
+              selectConversation(id);
+              setAiError(null);
+              setFailedRequest(null);
+            }}
             onNewConversation={() => {
               createConversation();
               setSavedNotice(null);
+              setAiError(null);
+              setFailedRequest(null);
             }}
             onRename={renameConversation}
             onDelete={deleteConversation}
@@ -125,7 +204,7 @@ export function TutorPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Badge tone={msg.role === 'user' ? 'accent' : 'neutral'}>
-                          {msg.role === 'user' ? 'You' : 'Tutor'}
+                          {msg.role === 'user' ? 'You' : 'Gemini Tutor'}
                         </Badge>
                         <Badge tone="neutral">{modeLabel}</Badge>
                       </div>
@@ -134,9 +213,13 @@ export function TutorPage() {
                       </span>
                     </div>
 
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-text">
-                      {msg.content}
-                    </p>
+                    {msg.role === 'assistant' ? (
+                      <MarkdownMessage content={msg.content} />
+                    ) : (
+                      <p className="whitespace-pre-wrap text-sm leading-relaxed text-text">
+                        {msg.content}
+                      </p>
+                    )}
 
                     <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2">
                       <Button variant="ghost" size="sm" onClick={() => handleSaveAsNote(msg)}>
@@ -159,24 +242,42 @@ export function TutorPage() {
                 );
               })}
 
-              <Card className="flex items-start gap-3 border-accent/30 bg-surface p-4">
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-                <div className="space-y-1 text-xs leading-relaxed text-text-muted">
-                  <p className="font-medium text-text">Live AI responses are unavailable</p>
-                  <p>
-                    Your message has been saved to this local conversation. Server-side AI gateway
-                    integration is scheduled for the backend phase—no simulated responses are
-                    generated here.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={startNewThread}
-                    className="font-medium text-accent hover:opacity-80"
-                  >
-                    Return to welcome screen
-                  </button>
-                </div>
-              </Card>
+              {isGenerating ? (
+                <Card
+                  role="status"
+                  aria-live="polite"
+                  className="flex items-center gap-2.5 border-border bg-surface p-4 text-xs text-text-muted"
+                >
+                  <Loader2 className="h-4 w-4 animate-spin text-accent" aria-hidden="true" />
+                  <span>Thinking with Gemini...</span>
+                </Card>
+              ) : null}
+
+              {aiError ? (
+                <Card
+                  role="alert"
+                  className="flex flex-wrap items-start justify-between gap-3 border-accent/40 bg-accent-soft/30 p-4"
+                >
+                  <div className="flex items-start gap-2.5 text-xs leading-relaxed text-text">
+                    <AlertCircle
+                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                      aria-hidden="true"
+                    />
+                    <span>{aiError}</span>
+                  </div>
+                  {failedRequest ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={isGenerating}
+                      onClick={() => void dispatchTutorRequest(failedRequest)}
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Retry</span>
+                    </Button>
+                  ) : null}
+                </Card>
+              ) : null}
             </div>
           ) : (
             <TutorWelcome onSelectPrompt={handleSelectStarter} />
@@ -185,10 +286,8 @@ export function TutorPage() {
           <MessageComposer
             draft={draft}
             onDraftChange={setDraft}
-            onSend={(content) => {
-              setSavedNotice(null);
-              return sendMessage(content);
-            }}
+            onSend={handleSend}
+            disabled={isGenerating}
           />
         </div>
       </div>

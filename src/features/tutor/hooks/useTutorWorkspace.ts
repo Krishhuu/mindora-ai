@@ -168,7 +168,16 @@ export function useTutorWorkspace({
   }, []);
 
   const sendMessage = useCallback(
-    (rawContent: string): { ok: true; message: TutorMessage } | { ok: false; error: string } => {
+    (
+      rawContent: string,
+    ):
+      | {
+          ok: true;
+          message: TutorMessage;
+          conversationId: string;
+          history: Array<{ role: 'user' | 'assistant'; content: string }>;
+        }
+      | { ok: false; error: string } => {
       const trimmed = rawContent.trim();
       if (!trimmed) {
         return { ok: false, error: 'Please enter a question or message before sending.' };
@@ -183,10 +192,26 @@ export function useTutorWorkspace({
         timestamp: now,
       };
 
-      if (activeConversationId) {
+      const existingConv = activeConversationId
+        ? conversations.find((c) => c.id === activeConversationId)
+        : undefined;
+
+      const history = existingConv
+        ? existingConv.messages
+            .filter(
+              (m): m is TutorMessage & { role: 'user' | 'assistant' } =>
+                m.role === 'user' || m.role === 'assistant',
+            )
+            .map((m) => ({ role: m.role, content: m.content }))
+        : [];
+
+      let targetConversationId: string;
+
+      if (existingConv) {
+        targetConversationId = existingConv.id;
         setConversations((prev) => {
           const next = prev.map((conv) =>
-            conv.id === activeConversationId
+            conv.id === existingConv.id
               ? {
                   ...conv,
                   mode: selectedMode,
@@ -214,6 +239,7 @@ export function useTutorWorkspace({
           createdAt: now,
           updatedAt: now,
         };
+        targetConversationId = newConv.id;
         setConversations((prev) => {
           const next = [newConv, ...prev];
           saveTutorConversations(next);
@@ -223,9 +249,39 @@ export function useTutorWorkspace({
       }
 
       setDraft('');
-      return { ok: true, message };
+      return { ok: true, message, conversationId: targetConversationId, history };
     },
-    [activeConversationId, context, selectedMode, setDraft],
+    [activeConversationId, context, conversations, selectedMode, setDraft],
+  );
+
+  const appendAssistantMessage = useCallback(
+    (conversationId: string, content: string, mode: TeachingModeId): TutorMessage => {
+      const now = new Date().toISOString();
+      const assistantMessage: TutorMessage = {
+        id: createSpaceId('msg'),
+        role: 'assistant',
+        content,
+        mode,
+        timestamp: now,
+      };
+
+      setConversations((prev) => {
+        const next = prev.map((conv) =>
+          conv.id === conversationId
+            ? {
+                ...conv,
+                messages: [...conv.messages, assistantMessage],
+                updatedAt: now,
+              }
+            : conv,
+        );
+        saveTutorConversations(next);
+        return next;
+      });
+
+      return assistantMessage;
+    },
+    [],
   );
 
   return {
@@ -245,6 +301,7 @@ export function useTutorWorkspace({
     renameConversation,
     deleteConversation,
     sendMessage,
+    appendAssistantMessage,
     startNewThread: () => setActiveConversationId(null),
   };
 }

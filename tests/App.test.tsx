@@ -16,10 +16,16 @@ describe('App entry', () => {
 
   it('renders the public landing page on /', () => {
     render(<App />);
-    expect(screen.getByRole('heading', { name: 'Mindora AI' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Enter Student Workspace/i })).toHaveAttribute(
+    expect(
+      screen.getByRole('heading', { name: /Think Deeper\.\s*Learn Smarter\./i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Explore Mindora/i })).toHaveAttribute(
       'href',
       '/workspace',
+    );
+    expect(screen.getByRole('link', { name: /Meet Your AI Tutor/i })).toHaveAttribute(
+      'href',
+      '/workspace/binary-search',
     );
   });
 

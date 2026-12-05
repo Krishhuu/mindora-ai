@@ -29,8 +29,10 @@ describe('application routing and layouts', () => {
 
   it('renders the public landing route at /', () => {
     renderRoute('/');
-    expect(screen.getByRole('heading', { name: 'Mindora AI' })).toBeInTheDocument();
-    expect(screen.getByText('Public experience placeholder')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /Think Deeper\.\s*Learn Smarter\./i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('YOUR PERSONAL AI LEARNING COMPANION')).toBeInTheDocument();
     expect(
       screen.queryByRole('navigation', { name: 'Workspace navigation' }),
     ).not.toBeInTheDocument();

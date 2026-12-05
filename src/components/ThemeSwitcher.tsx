@@ -22,7 +22,7 @@ export function ThemeSwitcher() {
     <div
       role="group"
       aria-label="Theme selection"
-      className="inline-flex items-center rounded-xl border border-border bg-surface p-1"
+      className="inline-flex items-center rounded-xl border border-border/80 bg-bg/50 p-0.5"
     >
       {THEME_OPTIONS.map(({ value, label, Icon }) => {
         const isActive = theme === value;
@@ -32,8 +32,10 @@ export function ThemeSwitcher() {
             type="button"
             onClick={() => setTheme(value)}
             aria-pressed={isActive}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
-              isActive ? 'bg-accent text-accent-ink shadow-xs' : 'text-text-muted hover:text-text'
+            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors ${
+              isActive
+                ? 'bg-accent text-accent-ink'
+                : 'text-text/75 hover:bg-surface-elevated/70 hover:text-text'
             }`}
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
